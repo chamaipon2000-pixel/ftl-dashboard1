@@ -1381,7 +1381,7 @@ const GOOGLE_SHEET_ID = '1kLF2mj_kc3gVoiOTyfuLMo0bcYP5B3ef';
 // rather than the working "Aug 2026" / "Sep 2026" tabs directly, so that a
 // Basic Filter someone applies on the working tab to eyeball data never
 // hides rows from the dashboard — the mirror always reflects every row.
-const GOOGLE_SHEET_TABS = ['Aug 2026 (raw)','Sep 2026 (raw)','Oct 2026 (raw)','Nov 2026 (raw)'];
+const GOOGLE_SHEET_TABS = ['Aug 2026 (raw)','Sep 2026 (raw)','Oct 2026 (raw)','Nov 2026 (raw)','Dec 2026 (raw)'];
 const AUTO_REFRESH_MS = 3 * 60 * 1000; // 3 minutes
 
 // ---------- State ----------
@@ -1829,6 +1829,27 @@ async function fetchAllGoogleSheetRecords(){
     } else if(res.status === 'rejected'){
       failedTabs.push(tab);
     }
+  });
+  // Safety net: if a tab name is wrong Google can silently answer with another sheet's rows. Drop a tab whose
+  // rows are an exact copy of an earlier tab, or whose dates clearly belong to a different month than its name.
+  const MONTH_ABBR_TO_NUM = Object.fromEntries(Object.entries(MONTH_NUM_TO_ABBR).map(([n,a])=>[a,n]));
+  const seenSig = new Map();
+  foundTabs.slice().forEach(tab=>{
+    const rows = byTab[tab];
+    const first = rows[0] || {}, last = rows[rows.length-1] || {};
+    const sig = rows.length + '|' + JSON.stringify([first['Date'], first['Driver'], first['Car registration'], last['Date'], last['Driver'], last['Car registration']]);
+    let drop = '';
+    if(seenSig.has(sig)) drop = 'duplicate of ' + seenSig.get(sig);
+    const m = tab.match(/^([A-Z][a-z]{2}) (\d{4})/);
+    if(!drop && m && MONTH_ABBR_TO_NUM[m[1]]){
+      const prefix = m[2] + '-' + MONTH_ABBR_TO_NUM[m[1]];
+      const inMonth = rows.filter(r=>typeof r['Date'] === 'string' && r['Date'].startsWith(prefix)).length;
+      if(inMonth / rows.length < 0.5) drop = 'dates do not match the tab month';
+    }
+    if(drop){
+      console.warn('[sheet sync] skipped tab "' + tab + '": ' + drop);
+      foundTabs.splice(foundTabs.indexOf(tab), 1); failedTabs.push(tab); delete byTab[tab];
+    } else seenSig.set(sig, tab);
   });
   if(!foundTabs.length){
     throw new Error('No matching tabs found (checked: ' + GOOGLE_SHEET_TABS.join(', ') + ')');
