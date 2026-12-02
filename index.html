@@ -289,6 +289,13 @@
     border-radius:20px;
   }
 
+  /* ===== Greyed-out KPI cards (data not final yet) ===== */
+  .kpi-card.muted{ background:#EEF0F4; box-shadow:0 1px 2px rgba(16,32,80,.04); }
+  .kpi-card.muted .kpi-label{ color:#98A0B3; }
+  .kpi-card.muted .kpi-value{ color:#A3AABB; }
+  .kpi-card.muted .kpi-unit, .kpi-card.muted .kpi-foot{ color:#B2B8C6; }
+  .kpi-tag{ display:inline-block; margin:0 4px 2px 0; padding:1px 8px; border-radius:999px; background:#DFE3EB; color:#7C859A; font-size:10.5px; font-weight:600; letter-spacing:.02em; text-transform:none; vertical-align:1px; }
+
   /* ===== Week-compare filter chips ===== */
   .wc-chips{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; font-size:12px; color:var(--slate-light); }
   .wc-chips-label{ margin-right:2px; }
@@ -1016,6 +1023,25 @@
 
   <div class="panels panels-1">
     <div class="panel">
+      <div class="panel-title">Month-over-Month — Same Day Range</div>
+      <div class="panel-desc" id="momDesc">Compare each month over the same days of the month (e.g. day 1–19 of every month), per project</div>
+      <div class="mom-controls">
+        <div class="mom-multi" id="momProjectWrap"><button type="button" id="momProjectBtn" class="trend-month-select mom-multi-btn"><span>All Projects</span></button><div class="mom-multi-menu" id="momProjectMenu"></div></div>
+        <div class="mom-multi" id="momMonthWrap"><button type="button" id="momMonthBtn" class="trend-month-select mom-multi-btn"><span>All Months</span></button><div class="mom-multi-menu" id="momMonthMenu"></div></div>
+        <div class="mom-field">Day <select id="momFrom" class="trend-month-select"></select> to <select id="momTo" class="trend-month-select"></select></div>
+        <div class="seg trend-seg" id="momMetricToggle">
+          <button data-metric="trip" class="active">Trips</button>
+          <button data-metric="box">Boxes</button>
+        </div>
+      </div>
+      <div id="momChart"></div>
+      <div id="momTable" style="overflow-x:auto;"></div>
+      <div id="momNote"></div>
+    </div>
+  </div>
+
+  <div class="panels panels-1">
+    <div class="panel">
       <div class="panel-title">Trip Volume by Project — Weekly</div>
       <div class="panel-desc">Trips per week (Sun–Sat, matching Excel's WEEKNUM), spanning the full dataset · pick the projects to compare</div>
       <div class="pw-controls">
@@ -1047,25 +1073,6 @@
       <div id="wcCards" class="wc-cards"></div>
       <div id="wcDow"></div>
       <div id="wcTable" style="overflow-x:auto;"></div>
-    </div>
-  </div>
-
-  <div class="panels panels-1">
-    <div class="panel">
-      <div class="panel-title">Month-over-Month — Same Day Range</div>
-      <div class="panel-desc" id="momDesc">Compare each month over the same days of the month (e.g. day 1–19 of every month), per project</div>
-      <div class="mom-controls">
-        <div class="mom-multi" id="momProjectWrap"><button type="button" id="momProjectBtn" class="trend-month-select mom-multi-btn"><span>All Projects</span></button><div class="mom-multi-menu" id="momProjectMenu"></div></div>
-        <div class="mom-multi" id="momMonthWrap"><button type="button" id="momMonthBtn" class="trend-month-select mom-multi-btn"><span>All Months</span></button><div class="mom-multi-menu" id="momMonthMenu"></div></div>
-        <div class="mom-field">Day <select id="momFrom" class="trend-month-select"></select> to <select id="momTo" class="trend-month-select"></select></div>
-        <div class="seg trend-seg" id="momMetricToggle">
-          <button data-metric="trip" class="active">Trips</button>
-          <button data-metric="box">Boxes</button>
-        </div>
-      </div>
-      <div id="momChart"></div>
-      <div id="momTable" style="overflow-x:auto;"></div>
-      <div id="momNote"></div>
     </div>
   </div>
 
@@ -1959,19 +1966,20 @@ function computeKpis(rows){
 
 // ---------- Render KPI cards ----------
 function renderKpis(k){
+  // `muted` cards are greyed out: their data is not complete yet, so they can be ignored for now.
   const cards = [
     { label:'Trip', value: k.tripCount.toLocaleString(), unit:'trips', accent:'#002060', foot:'Total number of trips' },
-    { label:'Box Order', value: k.boxOrder.toLocaleString(), unit:'boxes', accent:'#2E75B6', foot:'Total boxes across all orders' },
     { label:'Sub-contractor', value: k.subcontractorCount.toLocaleString(), unit:'active', accent:'#FFC000', foot:'Active subcontractors' },
-    { label:'Case', value: k.caseCount.toLocaleString(), unit:'cases', accent:'#FF0000', foot:'Number of cases (issues/complaints)' },
-    { label:'% Utilization', value:(k.avgUtil*100).toFixed(1), unit:'%', accent:'#002060', foot:'Average = boxes ÷ 125 per order' },
-    { label:'% Ontime', value:'Blank', unit:'', accent:'#2E75B6', foot:'Data not yet complete' }
+    { label:'Box Order (Rich’s)', value: k.boxOrder.toLocaleString(), unit:'boxes', accent:'#2E75B6', foot:'Total boxes across all orders' },
+    { label:'Case', value: k.caseCount.toLocaleString(), unit:'cases', foot:'Number of cases (issues/complaints)', muted:true },
+    { label:'% Utilization', value:(k.avgUtil*100).toFixed(1), unit:'%', foot:'Average = boxes ÷ 125 per order', muted:true },
+    { label:'% Ontime', value:'Blank', unit:'', foot:'Data not yet complete', muted:true }
   ];
   document.getElementById('kpiGrid').innerHTML = cards.map(c => `
-    <div class="kpi-card" style="--kpi-accent:${c.accent}">
+    <div class="kpi-card${c.muted ? ' muted' : ''}" style="--kpi-accent:${c.accent || '#B9C0D0'}">
       <div class="kpi-label">${c.label}</div>
       <div class="kpi-value">${c.value}<span class="kpi-unit">${c.unit}</span></div>
-      <div class="kpi-foot">${c.foot}</div>
+      <div class="kpi-foot">${c.muted ? '<span class="kpi-tag">Not final</span> ' : ''}${c.foot}</div>
     </div>
   `).join('');
 }
