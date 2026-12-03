@@ -3317,33 +3317,25 @@ function renderMonthComparison(){
     return Math.max(0, Math.min(to, dim) - from + 1);
   };
 
-  // Default selection: the 5 projects whose trip counts differ the most between months
-  // (largest max–min spread over the chosen day range). Months with incomplete data in
-  // the range are ignored so a half-finished month doesn't distort the ranking.
-  const pickDefault = () => {
-    const trips = {}, seen = {};
-    allProjects.forEach(p=>{ trips[p] = {}; });
-    allMonths.forEach(m=>{ seen[m] = new Set(); allProjects.forEach(p=>trips[p][m]=0); });
-    rows.forEach(r=>{
-      const day = parseInt(r.date.slice(8,10), 10);
-      if(day < from || day > to) return;
-      seen[r.month].add(r.date);
-      trips[r.project][r.month] += (r.trip || 0);
-    });
-    const pool = months.length ? months : allMonths;
-    let use = pool.filter(m=>seen[m].size >= expectedDays(m));
-    if(use.length < 2) use = pool;
-    return allProjects
-      .map(p=>{ const v = use.map(m=>trips[p][m]); return { p, spread: Math.max(...v)-Math.min(...v), total: v.reduce((a,b)=>a+b,0) }; })
-      .sort((x,y)=> y.spread - x.spread || y.total - x.total)
-      .slice(0, 5).map(x=>x.p);
-  };
+  // Projects are ranked by total volume (trips or boxes, whichever metric is shown) over the chosen
+  // day range and months, biggest first. The default selection is simply the top 5 of that ranking,
+  // and manually picked projects are listed in the same order.
+  const volume = {};
+  allProjects.forEach(p=>{ volume[p] = 0; });
+  rows.forEach(r=>{
+    const day = parseInt(r.date.slice(8,10), 10);
+    if(day < from || day > to) return;
+    if(momState.monthsSel !== 'all' && !months.includes(r.month)) return;
+    volume[r.project] += MOM_METRICS[metric].val(r);
+  });
+  const byVolume = (x, y) => (volume[y] - volume[x]) || String(x).localeCompare(String(y));
+  const rankedProjects = allProjects.slice().sort(byVolume);
 
   let selected;
   if(momState.selected === 'auto'){
-    selected = allMonths.length ? pickDefault() : [];
+    selected = allMonths.length ? rankedProjects.slice(0, 5) : [];
   } else {
-    selected = allProjects.filter(p=>momState.selected.has(p));
+    selected = rankedProjects.filter(p=>momState.selected.has(p));
   }
   momState.current = new Set(selected);
 
