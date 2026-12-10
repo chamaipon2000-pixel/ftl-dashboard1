@@ -1191,8 +1191,11 @@
       <div class="trend-controls">
         <span class="capacity-date-label">Date</span>
         <input type="date" id="capacityDateInput" class="trend-month-select">
+        <button type="button" class="wc-chip" id="capacityTodayBtn" title="Jump to today's date">Today</button>
       </div>
     </div>
+
+    <div class="veh-note" id="capacityDateNote" style="display:none;margin:6px 0 0;"></div>
 
     <div class="kpi-grid" id="capacityKpiGrid" style="margin-top:18px;margin-bottom:6px;"></div>
 
@@ -2582,7 +2585,10 @@ function renderTripTrendPanel(){
 const CAP_TYPE_ORDER = ['4W', '6W', '10W'];
 const ALL_SUB_NAMES = Object.keys(SUB_CAPACITY).sort();
 
-let capacityState = { date: null, sort: 'utilDesc' };
+let capacityState = { date: null, sort: 'utilDesc', auto: true };
+
+// Today's date (YYYY-MM-DD) from the device clock
+function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 
 function sortCapTypes(types){
   return types.slice().sort((a,b)=>{
@@ -2659,13 +2665,26 @@ function sortCapacityEntries(entries, sortMode){
 
 function populateCapacityDateInput(){
   const input = document.getElementById('capacityDateInput');
+  const note = document.getElementById('capacityDateNote');
   if(!ALL_DATES.length) return;
-  if(!capacityState.date || !ALL_DATES.includes(capacityState.date)){
-    capacityState.date = ALL_DATES[ALL_DATES.length - 1];
+  const today = todayISO(), lastData = ALL_DATES[ALL_DATES.length - 1];
+  // Default (auto) = today. If today has no records yet, fall back to the latest day with data on or
+  // before today and say so. Picking a date by hand turns auto off until "Today" is pressed.
+  if(capacityState.auto || !capacityState.date){
+    const upToToday = ALL_DATES.filter(d => d <= today);
+    capacityState.date = ALL_DATES.includes(today) ? today : (upToToday.length ? upToToday[upToToday.length - 1] : lastData);
   }
   input.min = ALL_DATES[0];
-  input.max = ALL_DATES[ALL_DATES.length - 1];
+  input.max = today > lastData ? today : lastData;
   input.value = capacityState.date;
+  const hasData = ALL_DATES.includes(capacityState.date);
+  if(capacityState.auto && capacityState.date !== today){
+    note.style.display = '';
+    note.textContent = `No records for today (${fmtDate(today)}) yet — showing the latest day with data (${fmtDate(capacityState.date)}). It switches to today automatically once today's data arrives.`;
+  } else if(!hasData){
+    note.style.display = '';
+    note.textContent = `There are no records for ${fmtDate(capacityState.date)}, so every sub-contractor shows as not used.`;
+  } else { note.style.display = 'none'; note.textContent = ''; }
 }
 
 function renderCapacityKpis(entries){
@@ -2772,8 +2791,14 @@ function renderCapacityPanel(){
 document.getElementById('capacityDateInput').addEventListener('change', (e)=>{
   if(e.target.value){
     capacityState.date = e.target.value;
+    capacityState.auto = false;          // chosen by hand
     renderCapacityPanel();
   }
+});
+document.getElementById('capacityTodayBtn').addEventListener('click', ()=>{
+  capacityState.auto = false;
+  capacityState.date = todayISO();      // show exactly today (even if no records yet)
+  renderCapacityPanel();
 });
 document.getElementById('capacitySortSelect').addEventListener('change', (e)=>{
   capacityState.sort = e.target.value;
