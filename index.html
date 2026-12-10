@@ -1269,23 +1269,28 @@ const FULL_TRUCK_CAPACITY = 125; // boxes for a fully-loaded truck
 
 // Daily vehicle capacity per sub-contractor, from Sub_1.xlsx
 // ("จำนวนรถต่อวันที่สามารถส่งได้"), summed across all vehicle types (4W/6W/10W)
-// that each sub-contractor lists. Source: Sub_1.xlsx, sheet "รายชื่อ Sub".
+// that each sub-contractor lists. Source: Sub_1.xlsx, sheet "รายชื่อ Sub" (last updated from Sub_1_capacity.xlsx).
 const SUB_CAPACITY = {
-  '249':    { total: 10, byType: { '4W': 6,  '6W': 2, '10W': 2 } },
-  'ND':     { total: 12, byType: { '4W': 12 } },
-  'PCCS':   { total: 10, byType: { '4W': 10 } },
-  'ZP':     { total: 15, byType: { '4W': 15 } },
-  'RL':     { total: 5,  byType: { '4W': 5  } },
-  'JPP':    { total: 5,  byType: { '4W': 3, '10W': 2 } },
-  'JN':     { total: 7,  byType: { '4W': 7  } },
-  'LA':     { total: 15, byType: { '4W': 15 } },
-  'JRK':    { total: 2,  byType: { '4W': 2  } },
-  'CPT':    { total: 3,  byType: { '4W': 3  } },
-  'D-Star': { total: 3,  byType: { '10W': 3 } },
-  'NES':    { total: 15, byType: { '4W': 11, '6W': 2, '10W': 2 } },
-  'MR':     { total: 15, byType: { '4W': 11, '6W': 2, '10W': 2 } },
-  'FFD':    { total: 5,  byType: { '4W': 5  } },
-  'FUZE':   { total: 13, byType: { '4W': 13 } }
+  '249':    { total: 32, byType: { '4W': 28, '6W': 2, '10W': 2 } },
+  'ND':     { total:  6, byType: { '4W': 6 } },
+  'PCCS':   { total:  9, byType: { '4W': 9 } },
+  'ZP':     { total: 17, byType: { '4W': 17 } },
+  'RL':     { total:  1, byType: { '4W': 1 } },
+  'JPP':    { total:  4, byType: { '4W': 4 } },
+  'JN':     { total:  7, byType: { '4W': 7 } },
+  'LA':     { total: 12, byType: { '4W': 12 } },
+  'CPT':    { total:  6, byType: { '4W': 6 } },
+  'D-Star': { total:  2, byType: { '10W': 2 } },
+  'NES':    { total:  4, byType: { '4W': 3, '6W': 1 } },
+  'MR':     { total:  4, byType: { '4W': 2, '6W': 2 } },
+  'FUZE':   { total: 13, byType: { '4W': 13 } },
+  'PLG':    { total:  2, byType: { '6W': 1, '10W': 1 } },
+  'TJ':     { total:  1, byType: { '4W': 1 } },
+  'OW':     { total:  2, byType: { '4W': 1, '6W': 1 } },
+  'PST':    { total:  5, byType: { '4W': 5 } },
+  'HS':     { total:  1, byType: { '4W': 1 } },
+  'APY':    { total:  5, byType: { '4W': 5 } },
+  'BB':     { total:  2, byType: { '4W': 2 } }
 };
 
 // Sub-contractor names get typed with inconsistent casing in the sheet
